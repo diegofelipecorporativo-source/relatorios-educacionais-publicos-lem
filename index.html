@@ -20,13 +20,14 @@ nav button:focus-visible{outline:3px solid #79caa5;outline-offset:2px}
 </head>
 <body><main>
 <header class="header"><h1>Luis Eduardo Magalhães</h1></header>
-<nav aria-label="Módulos de relatórios" id="tabs"><button type="button" data-id="escolas" role="tab" aria-selected="false">Comparativo por escola</button>
+<nav aria-label="Módulos de relatórios" id="tabs"><button type="button" data-id="historico" role="tab" aria-selected="false">Histórico de habilidades</button>
+<button type="button" data-id="escolas" role="tab" aria-selected="false">Comparativo por escola</button>
 <button type="button" data-id="impressao" role="tab" aria-selected="false">Impressão e PDF</button></nav>
 <section class="shell" aria-label="Conteúdo do relatório"><div id="message" role="status">Carregando relatório…</div><iframe id="panel" title="Relatório selecionado" referrerpolicy="no-referrer" loading="eager"></iframe></section>
 </main>
 <script>
 (()=>{'use strict';
-const reports=[{"id": "escolas", "name": "Comparativo por escola", "file": "02_comparativo_habilidades_por_escola.html"}, {"id": "impressao", "name": "Impressão e PDF", "file": "04_impressao_pdf.html"}];
+const reports=[{"id": "historico", "name": "Histórico de habilidades", "file": "01_historico_habilidades.html"}, {"id": "escolas", "name": "Comparativo por escola", "file": "02_comparativo_habilidades_por_escola.html"}, {"id": "impressao", "name": "Impressão e PDF", "file": "04_impressao_pdf.html"}];
 const frame=document.getElementById('panel'),message=document.getElementById('message');
 const buttons=[...document.querySelectorAll('#tabs button')];
 let active='',observer=null,delay=0,seq=0;

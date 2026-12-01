@@ -1,29 +1,29 @@
 {
   "aprovado": true,
-  "total_MiB": 8.638,
+  "total_MiB": 8.643,
   "maior_arquivo_MiB": 7.996,
   "limite_arquivo_MiB": 20.0,
   "limite_site_MiB": 950.0,
   "arquivos": [
     {
       "arquivo": "01_historico_habilidades.html",
-      "tamanho_bytes": 159641,
+      "tamanho_bytes": 159651,
       "tamanho_MiB": 0.152
     },
     {
       "arquivo": "02_comparativo_habilidades_por_escola.html",
-      "tamanho_bytes": 8383925,
+      "tamanho_bytes": 8383937,
       "tamanho_MiB": 7.996
     },
     {
       "arquivo": "index.html",
-      "tamanho_bytes": 5218,
+      "tamanho_bytes": 5230,
       "tamanho_MiB": 0.005
     },
     {
       "arquivo": "04_impressao_pdf.html",
-      "tamanho_bytes": 18985,
-      "tamanho_MiB": 0.018
+      "tamanho_bytes": 23750,
+      "tamanho_MiB": 0.023
     },
     {
       "arquivo": "dados_impressao.json",
@@ -32,7 +32,7 @@
     },
     {
       "arquivo": "04_dados_escolas.json",
-      "tamanho_bytes": 299337,
+      "tamanho_bytes": 299343,
       "tamanho_MiB": 0.285
     },
     {
@@ -50,12 +50,12 @@
     "01_historico_habilidades.html": {
       "modo": "original",
       "partes": 0,
-      "tamanho_original": 159641
+      "tamanho_original": 159651
     },
     "02_comparativo_habilidades_por_escola.html": {
       "modo": "original",
       "partes": 0,
-      "tamanho_original": 8383925
+      "tamanho_original": 8383937
     }
   },
   "observacao": "Preserve toda a estrutura de subpastas dentro de recursos/ ao publicar."

@@ -1,14 +1,14 @@
 {
   "aprovado": true,
-  "total_MiB": 8.671,
+  "total_MiB": 8.638,
   "maior_arquivo_MiB": 7.996,
   "limite_arquivo_MiB": 20.0,
   "limite_site_MiB": 950.0,
   "arquivos": [
     {
       "arquivo": "01_historico_habilidades.html",
-      "tamanho_bytes": 182632,
-      "tamanho_MiB": 0.174
+      "tamanho_bytes": 159641,
+      "tamanho_MiB": 0.152
     },
     {
       "arquivo": "02_comparativo_habilidades_por_escola.html",
@@ -27,8 +27,8 @@
     },
     {
       "arquivo": "dados_impressao.json",
-      "tamanho_bytes": 201303,
-      "tamanho_MiB": 0.192
+      "tamanho_bytes": 189842,
+      "tamanho_MiB": 0.181
     },
     {
       "arquivo": "04_dados_escolas.json",
@@ -50,7 +50,7 @@
     "01_historico_habilidades.html": {
       "modo": "original",
       "partes": 0,
-      "tamanho_original": 182632
+      "tamanho_original": 159641
     },
     "02_comparativo_habilidades_por_escola.html": {
       "modo": "original",

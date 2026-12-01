@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relatórios educacionais | Luis Eduardo Magalhães</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#19312a;background:#f5f8f6}
+*{box-sizing:border-box}body{margin:0}main{width:100%;margin:auto;padding:14px 12px 24px}
+.header{padding:12px 4px 14px}.header h1{font-size:clamp(18px,2.6vw,23px);margin:0;font-weight:750;letter-spacing:-.025em}
+.header p{color:#6a7972;font-size:12px;margin:5px 0 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px}
+nav button{cursor:pointer;font:inherit;font-size:13px;font-weight:650;color:#36594b;border:1px solid #d3e2d9;border-radius:9px;background:#fff;padding:11px 14px}
+nav button.active{background:#047857;color:#fff;border-color:#047857}
+nav button:focus-visible{outline:3px solid #79caa5;outline-offset:2px}
+.shell{background:#fff;border:1px solid #d9e5de;border-radius:12px;overflow:hidden}
+#message{padding:24px;color:#536960;font-size:13px}iframe{width:100%;border:0;display:block;min-height:640px;background:white}
+[hidden]{display:none!important}
+@media(max-width:620px){main{padding:10px 7px}nav{gap:5px}nav button{flex:1 1 calc(50% - 5px);padding:10px 7px;font-size:12px}}
+</style>
+</head>
+<body><main>
+<header class="header"><h1>Luis Eduardo Magalhães</h1></header>
+<nav aria-label="Módulos de relatórios" id="tabs"><button type="button" data-id="escolas" role="tab" aria-selected="false">Comparativo por escola</button>
+<button type="button" data-id="impressao" role="tab" aria-selected="false">Impressão e PDF</button></nav>
+<section class="shell" aria-label="Conteúdo do relatório"><div id="message" role="status">Carregando relatório…</div><iframe id="panel" title="Relatório selecionado" referrerpolicy="no-referrer" loading="eager"></iframe></section>
+</main>
+<script>
+(()=>{'use strict';
+const reports=[{"id": "escolas", "name": "Comparativo por escola", "file": "02_comparativo_habilidades_por_escola.html"}, {"id": "impressao", "name": "Impressão e PDF", "file": "04_impressao_pdf.html"}];
+const frame=document.getElementById('panel'),message=document.getElementById('message');
+const buttons=[...document.querySelectorAll('#tabs button')];
+let active='',observer=null,delay=0,seq=0;
+function fit(){
+ try{const d=frame.contentDocument;if(!d?.body)return;
+ const body=d.body,root=d.documentElement;
+ const h=Math.ceil(Math.max(body.scrollHeight,body.offsetHeight,root.scrollHeight,root.offsetHeight,640)+12);
+ if(Number.isFinite(h)&&h>0&&Math.abs(h-(parseInt(frame.style.height,10)||0))>8)frame.style.height=Math.min(h,35000)+'px';
+ }catch(e){}
+}
+function scheduleFit(){if(delay)cancelAnimationFrame(delay);delay=requestAnimationFrame(fit)}
+function show(id){
+ const item=reports.find(x=>x.id===id);if(!item)return;
+ active=id;const key=++seq;
+ buttons.forEach(b=>{const on=b.dataset.id===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')});
+ if(observer){observer.disconnect();observer=null}
+ message.hidden=false;message.textContent='Carregando relatório…';frame.style.height='640px';
+ frame.onload=()=>{
+  if(key!==seq)return;
+  message.hidden=true;
+  try{
+   const d=frame.contentDocument;if(!d)return;
+   // Mantém ocultos os textos descritivos dos cabeçalhos dos painéis.
+   d.querySelector('.hero > h1 + p')?.remove();
+   // As legendas e os gráficos permanecem no iframe original, sem copiar seus elementos.
+   const win=frame.contentWindow;
+   // Redimensiona os gráficos e executa Autoscale uma vez, como nos portais originais.
+   async function fixCharts(){
+     const plotly=win.Plotly;if(!plotly)return;
+     const charts=[...d.querySelectorAll('.js-plotly-plot')].slice(0,150);
+     for(const graph of charts){
+       try{
+         if(plotly.Plots?.resize)await Promise.resolve(plotly.Plots.resize(graph));
+         const autoscale=graph.querySelector('.modebar-btn[data-attr="zoom"][data-val="auto"]');
+         if(autoscale&&!graph.dataset.portalAutoscaleInicial){graph.dataset.portalAutoscaleInicial='1';autoscale.click()}
+       }catch(e){console.warn('Ajuste do gráfico indisponível',e)}
+     }
+     scheduleFit();
+   }
+   [250,1200,3000,6000].forEach(ms=>setTimeout(fixCharts,ms));
+   if(win.ResizeObserver){observer=new win.ResizeObserver(scheduleFit);observer.observe(d.body)}
+   const mo=new win.MutationObserver(scheduleFit);mo.observe(d.body,{childList:true,subtree:false});
+   setTimeout(scheduleFit,150);setTimeout(scheduleFit,900);setTimeout(scheduleFit,2000);
+  }catch(e){}scheduleFit();
+ };
+ frame.src=item.file+(item.id==='impressao'?'?v=portal-pdf-2026':'');
+ try{history.replaceState(null,'','#'+item.id)}catch(e){}
+}
+buttons.forEach(b=>b.addEventListener('click',()=>show(b.dataset.id)));
+window.addEventListener('resize',scheduleFit);
+const chosen=(location.hash||'').slice(1);show(reports.some(x=>x.id===chosen)?chosen:reports[0].id);
+})();
+</script>
+</body></html>

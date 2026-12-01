@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impressão e PDF</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#1b3028;background:#f7faf8}
+*{box-sizing:border-box}body{margin:0}main{max-width:1130px;margin:0 auto;padding:22px 17px 40px}
+h1{font-size:clamp(20px,3vw,27px);margin:0;letter-spacing:-.025em}h2{font-size:15px;margin:0 0 13px}
+p{color:#61756a;font-size:13px;line-height:1.5;margin:6px 0}.panel{background:#fff;border:1px solid #dce8e0;border-radius:12px;padding:18px;margin-top:16px}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.item{display:flex;gap:10px;border:1px solid #dce8e0;border-radius:9px;padding:12px;cursor:pointer;min-width:0}
+.item:has(input:checked){background:#eff9f3;border-color:#047857}.item:has(input:disabled){opacity:.5;cursor:not-allowed}.item input{accent-color:#047857;width:17px;height:17px;margin:0;flex:none}
+.item strong{font-size:13px;display:block}.item small{font-size:11px;color:#728279;line-height:1.4;display:block;margin-top:4px}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+label.field{font-size:12px;font-weight:650;display:block}select{display:block;margin-top:6px;width:100%;border:1px solid #cbdcd2;border-radius:8px;padding:11px 8px;font:inherit;font-size:13px;background:white;color:#18372a}
+.actions{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:19px}button{padding:12px 19px;border:none;border-radius:9px;background:#047857;color:white;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+button:disabled{background:#a7b8ae;cursor:not-allowed}button:focus-visible,select:focus-visible{outline:3px solid #7dc5a3;outline-offset:2px}
+#status{font-size:12px;color:#486859}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#count{font-size:12px;color:#60766b}.preview{border:1px solid #e4eee7;border-radius:8px;overflow:hidden;margin-top:12px}section.part{padding:12px 14px;border-bottom:1px solid #e8efe9}section.part:last-child{border:0}section.part h3{font-size:13px;margin:0 0 8px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:440px;font-size:11px}td,th{padding:8px;border-bottom:1px solid #edf1ed;text-align:left;vertical-align:top}th{font-size:11px;background:#f8fbf9;color:#3f5c4d}td:first-child,th:first-child{padding-left:12px}
+.empty{padding:16px;color:#687b70;font-size:12px}[hidden]{display:none!important}.subnote{font-size:11px;color:#607568;padding:7px 14px}
+@media(max-width:790px){.types{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.filters{grid-template-columns:1fr}main{padding:13px 9px}.panel{padding:13px}}
+</style></head><body><main>
+<header><h1>Impressão e PDF</h1><p>Selecione os resultados e gere o arquivo diretamente, sem abrir outros painéis.</p></header>
+<section class="panel" aria-label="Configurar relatório">
+<h2>Conteúdos do relatório</h2>
+<div class="types">
+<label class="item"><input type="checkbox" id="hist" checked><span><strong>Histórico de habilidades</strong><small>Resultados por série, área, habilidade e aplicação</small></span></label>
+<label class="item"><input type="checkbox" id="schoolReport"><span><strong>Comparativo por escola</strong><small>Resultados de cada habilidade, separados por escola</small></span></label>
+<label class="item"><input type="checkbox" id="stats"><span><strong>Dispersão de estudantes</strong><small>Estatísticas TCT e TRI por série e aplicação</small></span></label>
+</div>
+<div class="filters">
+<label class="field">Série<select id="serie"><option value="">Todas as séries</option></select></label>
+<label class="field">Componente<select id="area"><option value="">Todos</option><option value="LP">Língua Portuguesa</option><option value="MT">Matemática</option></select></label>
+<label class="field">Aplicação<select id="app"><option value="">Todas as aplicações</option></select></label>
+<label class="field" id="schoolField" hidden>Escola<select id="school"><option value="">Todas as escolas</option></select></label>
+</div>
+<div class="actions"><span id="status" role="status" aria-live="polite">Carregando base de impressão…</span><button id="generate" disabled>Gerar PDF</button></div>
+</section>
+<section class="panel" aria-label="Conferência dos registros"><div class="head"><h2 style="margin:0">Conferência do conteúdo</h2><span id="count"></span></div>
+<div class="preview" id="preview"><div class="empty">Carregando os registros…</div></div><p>Esta é uma amostra. O arquivo PDF incluirá todos os registros correspondentes à seleção.</p>
+</section></main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let db=null,prevUrl=null,schoolDetails=null,schoolPromise=null,schoolError='';
+function norm(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/_/g,' ').replace(/\s+/g,' ').trim()}
+function seriesKey(s){return (String(s??'').match(/\d+/)||[''])[0]}
+function opt(el,pairs,empty){const old=el.value;el.replaceChildren(new Option(empty,''));for(const [key,name] of pairs)el.add(new Option(name,key));if(pairs.some(([key])=>key===old))el.value=old}
+function labelApp(k){const match=db.aplicacoes.find(x=>x.k===k);return match?match.label:k}
+function setUnavailable(id,available){const el=$(id);el.disabled=!available;el.closest('.item').title=available?'':'Não há dados deste módulo na publicação';if(!available)el.checked=false}
+function init(){
+ setUnavailable('hist',db.habilidades.length>0);setUnavailable('schoolReport',db.escolas.length>0);setUnavailable('stats',db.estatisticas.length>0);
+ if(!$('hist').checked){const candidate=['schoolReport','stats'].find(id=>!$(id).disabled);if(candidate)$(candidate).checked=true}
+ const ss=[...new Set([...db.habilidades.map(r=>seriesKey(r.s)),...db.escolas.map(r=>seriesKey(r.s)),...db.estatisticas.map(r=>seriesKey(r.s))])].filter(Boolean).sort((a,b)=>+a-+b);
+ opt($('serie'),ss.map(s=>[s,s+'º ano']),'Todas as séries');
+ opt($('app'),db.aplicacoes.map(a=>[a.k,a.label]),'Todas as aplicações');
+ schools();syncSchoolFilter();render();
+}
+function schools(){const s=$('serie').value,a=$('area').value;
+ const names=[...new Set(db.escolas.filter(r=>(!s||seriesKey(r.s)===s)&&(!a||r.a===a)).map(r=>r.e))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ opt($('school'),names.map(e=>[e,e]),'Todas as escolas')}
+function syncSchoolFilter(){
+ const active=$('schoolReport').checked;
+ $('schoolField').hidden=!active;
+ $('school').disabled=!active;
+ if(!active)$('school').value='';
+}
+async function ensureSchoolDetails(){
+ if(!$('schoolReport').checked||schoolDetails)return;
+ if(schoolPromise)return schoolPromise;
+ schoolError='';
+ schoolPromise=fetch('04_dados_escolas.json',{cache:'no-store'}).then(r=>{
+  if(!r.ok)throw Error('A base por habilidade e escola não foi encontrada (HTTP '+r.status+').');
+  return r.json();
+ }).then(data=>{
+  if(!Array.isArray(data.registros)||!Array.isArray(data.escolas)||!Array.isArray(data.aplicacoes)||!Array.isArray(data.habilidades))throw Error('Base por escola incompatível.');
+  const apps=new Map(db.aplicacoes.map(a=>[norm(a.label),a.k]));
+  const keyForApp=app=>{
+   if(apps.has(norm(app)))return apps.get(norm(app));
+   const v=norm(app),year=(v.match(/20\d{2}/)||[])[0];
+   const kind=/\b(ave|entrada)\b/.test(v)?'entrada':/\b(avs|saida)\b/.test(v)?'saida':/\b(avi|intermediaria|intermediario)\b/.test(v)?'intermediaria':'';
+   return db.aplicacoes.find(a=>a.k===year+':'+kind)?.k||'';
+  };
+  schoolDetails=data.registros.map(r=>{
+   const app=data.aplicacoes[r[3]],skill=data.habilidades[r[4]];
+   return {s:r[0],a:r[1],ap:app,k:keyForApp(app),e:data.escolas[r[2]],h:String(skill?.[0]||''),d:String(skill?.[1]||''),v:r[5]};
+  }).filter(r=>r.s&&r.a&&r.ap&&r.k&&r.e&&r.h&&Number.isFinite(Number(r.v)));
+  if(!schoolDetails.length&&db.escolas.length)throw Error('A base de impressão não contém resultados individuais por escola.');
+ }).catch(err=>{schoolError=err.message||String(err);throw err}).finally(()=>{schoolPromise=null});
+ return schoolPromise;
+}
+function groupSchools(rows){
+ const map=new Map();
+ for(const r of rows){
+  if(!map.has(r.e))map.set(r.e,new Map());
+  const sub=map.get(r.e),key=[r.s,r.a,r.ap].join(' | ');
+  if(!sub.has(key))sub.set(key,{s:r.s,a:r.a,ap:r.ap,habilidades:[]});
+  sub.get(key).habilidades.push(r);
+ }
+ return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([escola,g])=>({escola,grupos:[...g.values()].sort((a,b)=>seriesKey(a.s)-seriesKey(b.s)||a.a.localeCompare(b.a)||a.ap.localeCompare(b.ap)).map(item=>({...item,habilidades:item.habilidades.sort((a,b)=>a.h.localeCompare(b.h,'pt-BR',{numeric:true}))}))}));
+}
+function keep(r,bySchool=false){const s=$('serie').value,a=$('area').value,p=$('app').value,e=$('school').value;
+ return (!s||seriesKey(r.s)===s)&&(!a||r.a===a)&&(!p||r.k===p)&&(!bySchool||!e||r.e===e)}
+function selected(){
+ const editions=db.edicoes.filter(e=>!$('app').value||e.k===$('app').value);
+ const hist=$('hist').checked?db.habilidades.filter(r=>(!$('serie').value||seriesKey(r.s)===$('serie').value)&&(!$('area').value||r.a===$('area').value)&&editions.some(e=>r.v[e.key]!=null)):[];
+ const school=$('schoolReport').checked&&schoolDetails?schoolDetails.filter(r=>keep(r,true)):[];
+ const stats=$('stats').checked?db.estatisticas.filter(r=>keep(r)):[];
+ return {hist,school,stats,editions};
+}
+function percent(v,already=false){return v==null||!Number.isFinite(Number(v))?'—':(Number(v)*(already?1:100)).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'}
+function el(name,text){const e=document.createElement(name);if(text!==undefined)e.textContent=String(text);return e}
+function renderTable(labels,rows){const scroll=el('div');scroll.className='scroll';const t=el('table'),thead=el('thead'),tr=el('tr');labels.forEach(s=>tr.append(el('th',s)));thead.append(tr);t.append(thead);const tbody=el('tbody');rows.slice(0,5).forEach(r=>{const tr=el('tr');r.forEach(v=>tr.append(el('td',v??'—')));tbody.append(tr)});t.append(tbody);scroll.append(t);return scroll}
+function render(){if(!db)return;const d=selected(),amount=d.hist.length+d.school.length+d.stats.length;
+ const pending=$('schoolReport').checked&&!schoolDetails;
+ $('status').textContent=schoolError&&$('schoolReport').checked?'Erro nos dados escolares: '+schoolError:pending?'Carregando habilidades por escola…':amount.toLocaleString('pt-BR')+' registro(s) selecionado(s)';
+ $('count').textContent=pending?'Aguardando dados por escola':amount.toLocaleString('pt-BR')+' registro(s)';
+ $('generate').disabled=!amount||pending;
+ const out=$('preview');out.replaceChildren();
+ function section(title,labels,rows){if(!rows.length)return;const s=el('section');s.className='part';s.append(el('h3',title+' · '+rows.length+' registro(s)'),renderTable(labels,rows));out.append(s)}
+ section('Histórico de habilidades',['Série','Área','Habilidade','Descritor',...d.editions.map(e=>e.label)],d.hist.map(r=>[r.s,r.a,r.h,r.d,...d.editions.map(e=>percent(r.v[e.key]))]));
+ if(d.school.length){
+  const groups=groupSchools(d.school);
+  for(const entry of groups.slice(0,3)){
+   for(const g of entry.grupos.slice(0,2)){
+    section('Escola: '+entry.escola+' · '+g.s+' / '+g.a+' / '+g.ap,['Habilidade','Descritor','Resultado'],g.habilidades.map(r=>[r.h,r.d||'—',percent(r.v,true)]));
+   }
+  }
+  if(groups.length>3){const note=el('div','Prévia das 3 primeiras escolas. O PDF conterá os resultados das '+groups.length+' escolas selecionadas.');note.className='subnote';out.append(note)}
+}
+ section('Dispersão de estudantes',['Tipo','Série','Área','Aplicação','n','Média','Mediana','DP'],d.stats.map(r=>[r.tipo,r.s,r.a,r.ap,r.n,r.media,r.mediana,r.dp]));
+ if(!amount){const p=el('div','Não há registros para a seleção. Ajuste os filtros ou os conteúdos.');p.className='empty';out.append(p)}
+}
+['hist','stats','serie','area','app','school'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='serie'||id==='area')schools();render()}));
+$('schoolReport').addEventListener('change',async()=>{
+ syncSchoolFilter();render();
+ if($('schoolReport').checked){try{await ensureSchoolDetails()}catch(e){console.error('Dados por habilidade e escola:',e)}render()}
+});
+// Gerador de PDF local: não usa servidor, bibliotecas externas nem links de repositório.
+function pdfEscape(text){return String(text??'').replace(/[\u2012-\u2015]/g,'-').replace(/\u2026/g,'...').replace(/\u00a0/g,' ').replace(/[\r\n\t]/g,' ').replace(/[^\u0020-\u007e\u00a1-\u00ff]/g,'?').replace(/[\\()]/g,'\\$&')}
+function bytes(str){const b=new Uint8Array(str.length);for(let i=0;i<str.length;i++){const x=str.charCodeAt(i);b[i]=x<256?x:63}return b}
+function generatePdf(d){
+ const W=595.28,H=841.89,L=36,R=W-L;const pages=[];let page,y;
+ function txt(s,x,cy,font=8,bold=false){page.push('BT /F'+(bold?'2':'1')+' '+font+' Tf 1 0 0 1 '+x.toFixed(1)+' '+cy.toFixed(1)+' Tm ('+pdfEscape(s)+') Tj ET')}
+ function rule(cy){page.push('0.84 G .6 w '+L+' '+cy.toFixed(1)+' m '+R+' '+cy.toFixed(1)+' l S 0 G')}
+ function newPage(){page=[];pages.push(page);y=H-40;txt('RELATÓRIO EDUCACIONAL',L,y,11,true);txt(db.base,R-195,y,8);rule(y-11);y-=32}
+ function enough(h){if(y-h<46)newPage()}
+ function wrap(value,width,size=7.4,maxLines=3){const str=String(value??'—').replace(/\s+/g,' ').trim()||'—';const max=Math.max(4,Math.floor(width/(size*.52))),words=str.split(' ');const lines=[];let current='';for(const word of words){if((current?current+' ':'').length+word.length>max){if(current){lines.push(current);current=''}if(word.length>max){for(let start=0;start<word.length;start+=max)lines.push(word.slice(start,start+max));continue}}current+=(current?' ':'')+word}if(current)lines.push(current);if(lines.length>maxLines){lines.length=maxLines;lines[maxLines-1]=lines[maxLines-1].slice(0,max-3)+'...'}return lines.length?lines:['—']}
+ function table(heading,labels,rows,proportions){if(!rows.length)return;
+  enough(44);txt(heading,L,y,11,true);y-=21;
+  const total=proportions.reduce((a,b)=>a+b,0),widths=proportions.map(n=>n/total*(R-L));
+  function header(){enough(28);page.push('0.93 g '+L+' '+(y-18).toFixed(1)+' '+(R-L)+' 23 re f 0 g');let x=L;labels.forEach((label,i)=>{txt(label,x+3,y-9,7,true);x+=widths[i]});y-=25}
+  header();
+  for(const row of rows){const cells=row.map((v,i)=>wrap(v,widths[i]-6));const h=Math.max(16,...cells.map(v=>v.length*9.6+6));
+   if(y-h<43){newPage();txt(heading+' (continuação)',L,y,10,true);y-=19;header()}
+   let x=L;cells.forEach((lines,i)=>{lines.forEach((v,j)=>txt(v,x+3,y-10-j*9.6,7.4));x+=widths[i]});y-=h;rule(y+1)
+  }y-=17;
+ }
+ newPage();txt('Rede: '+db.base,L,y,9);y-=15;txt('Data: '+new Date().toLocaleDateString('pt-BR'),L,y,8);y-=15;
+ const filtros=['serie','area','app',...($('schoolReport').checked?['school']:[])].map(id=>{const e=$(id);return e.value?e.options[e.selectedIndex].text:''}).filter(Boolean);
+ if(filtros.length){txt('Filtros: '+filtros.join(' | ').slice(0,94),L,y,7);y-=20}
+ if(d.hist.length){const rows=[];for(const r of d.hist)for(const e of d.editions)rows.push([r.s,r.a,r.h,r.d,e.label,percent(r.v[e.key])]);
+  table('Histórico de habilidades',['Série','Área','Código','Descritor','Aplicação','Resultado'],rows,[46,27,55,170,95,46])}
+ if(d.school.length){
+  const escolas=groupSchools(d.school);
+  for(const [i,escola] of escolas.entries()){
+   // Cada escola começa em página separada; nenhuma habilidade é combinada com outra.
+   if(i>0||d.hist.length||y<H-175)newPage();
+   enough(60);
+   for(const linha of wrap('ESCOLA: '+escola.escola,R-L-12,10,3)){txt(linha,L,y,10,true);y-=13}
+   y-=12;
+   for(const g of escola.grupos){
+    const rows=g.habilidades.map(r=>[r.h,r.d||'—',percent(r.v,true)]);
+    table(g.s+' | '+g.a+' | '+g.ap,['Habilidade','Descritor','Resultado'],rows,[88,340,65]);
+   }
+  }
+}
+ if(d.stats.length&&d.school.length)newPage();
+ if(d.stats.length)table('Dispersão · resumo estatístico',['Tipo','Série','Área','Aplicação','n','Média','Mediana','DP','CV %'],d.stats.map(r=>[r.tipo,r.s,r.a,r.ap,r.n,r.media,r.mediana,r.dp,r.cv]),[36,46,25,123,33,46,45,39,45]);
+ pages.forEach((p,i)=>p.push('BT /F1 8 Tf 1 0 0 1 '+(R-90)+' 24 Tm ('+pdfEscape('Página '+(i+1)+' de '+pages.length)+') Tj ET'));
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+ const pageIds=[];
+ for(const p of pages){const id=objects.length+1;pageIds.push(id);const content=p.join('\n');objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>');objects.push('<< /Length '+bytes(content).length+' >>\nstream\n'+content+'\nendstream')}
+ objects[1]='<< /Type /Pages /Kids ['+pageIds.map(i=>i+' 0 R').join(' ')+'] /Count '+pages.length+' >>';
+ const chunks=[],positions=[0];let offset=0;function add(str){const b=bytes(str);chunks.push(b);offset+=b.length}
+ add('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');objects.forEach((obj,i)=>{positions.push(offset);add((i+1)+' 0 obj\n'+obj+'\nendobj\n')});
+ const start=offset;add('xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n');positions.slice(1).forEach(p=>add(String(p).padStart(10,'0')+' 00000 n \n'));
+ add('trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF');return new Blob(chunks,{type:'application/pdf'});
+}
+$('generate').addEventListener('click',()=>{if(!db)return;const d=selected();if(!d.hist.length&&!d.school.length&&!d.stats.length)return;const b=$('generate');b.disabled=true;b.textContent='Gerando PDF…';
+ try{const blob=generatePdf(d);if(prevUrl)URL.revokeObjectURL(prevUrl);prevUrl=URL.createObjectURL(blob);
+ const filename='relatorio_'+db.project.toLowerCase()+'_'+new Date().toISOString().slice(0,10)+'.pdf';
+ const a=document.createElement('a');a.href=prevUrl;a.download=filename;document.body.append(a);a.click();a.remove();
+ }catch(err){$('status').textContent='Falha ao gerar PDF: '+err.message;console.error(err)}finally{b.disabled=false;b.textContent='Gerar PDF'}});
+fetch('dados_impressao.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{
+ if(!Array.isArray(data.habilidades)||!Array.isArray(data.escolas)||!Array.isArray(data.estatisticas)||!Array.isArray(data.edicoes)||!Array.isArray(data.aplicacoes))throw Error('Estrutura de dados incompatível');
+ db=data;init()}).catch(e=>{$('status').textContent='Não foi possível carregar os dados de impressão: '+e.message;$('preview').replaceChildren(el('div','Verifique se dados_impressao.json está na mesma pasta do módulo.'))});
+})();
+</script></body></html>

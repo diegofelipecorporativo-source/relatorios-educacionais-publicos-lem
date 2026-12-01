@@ -1,0 +1,52 @@
+{
+  "aprovado": true,
+  "total_MiB": 8.421,
+  "maior_arquivo_MiB": 7.996,
+  "limite_arquivo_MiB": 20.0,
+  "limite_site_MiB": 950.0,
+  "arquivos": [
+    {
+      "arquivo": "02_comparativo_habilidades_por_escola.html",
+      "tamanho_bytes": 8383925,
+      "tamanho_MiB": 7.996
+    },
+    {
+      "arquivo": "index.html",
+      "tamanho_bytes": 5009,
+      "tamanho_MiB": 0.005
+    },
+    {
+      "arquivo": "04_impressao_pdf.html",
+      "tamanho_bytes": 18985,
+      "tamanho_MiB": 0.018
+    },
+    {
+      "arquivo": "dados_impressao.json",
+      "tamanho_bytes": 121741,
+      "tamanho_MiB": 0.116
+    },
+    {
+      "arquivo": "04_dados_escolas.json",
+      "tamanho_bytes": 299337,
+      "tamanho_MiB": 0.285
+    },
+    {
+      "arquivo": "README_PUBLICACAO.md",
+      "tamanho_bytes": 1160,
+      "tamanho_MiB": 0.001
+    },
+    {
+      "arquivo": ".nojekyll",
+      "tamanho_bytes": 0,
+      "tamanho_MiB": 0.0
+    }
+  ],
+  "otimizacao_html": {
+    "02_comparativo_habilidades_por_escola.html": {
+      "modo": "original",
+      "partes": 0,
+      "tamanho_original": 8383925
+    }
+  },
+  "observacao": "Preserve toda a estrutura de subpastas dentro de recursos/ ao publicar."
+}

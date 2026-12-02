@@ -1,5 +1,6 @@
 # Portal de relatórios educacionais
 
+**Rede:** Luis Eduardo Magalhães (LEM)
 
 Este pacote contém os painéis gerados nesta execução e o Módulo 04 de impressão em PDF.
 Para publicar: crie um repositório, envie o conteúdo de portal_para_github.zip à raiz da branch main, ative GitHub Pages em Settings > Pages (Deploy from a branch, main, /root) e incorpore a URL da página inicial no Google Sites.

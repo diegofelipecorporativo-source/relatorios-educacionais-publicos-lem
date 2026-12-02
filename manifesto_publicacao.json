@@ -7,6 +7,11 @@
       "tamanho_MiB": 0.0
     },
     {
+      "arquivo": ".portal-rede.json",
+      "tamanho_bytes": 51,
+      "tamanho_MiB": 0.0
+    },
+    {
       "arquivo": "01_historico_habilidades.html",
       "tamanho_bytes": 166888,
       "tamanho_MiB": 0.159

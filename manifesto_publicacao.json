@@ -13,7 +13,7 @@
     },
     {
       "arquivo": "01_historico_habilidades.html",
-      "tamanho_bytes": 166888,
+      "tamanho_bytes": 166900,
       "tamanho_MiB": 0.159
     },
     {
@@ -23,8 +23,8 @@
     },
     {
       "arquivo": "03_painel_dispersao_estudantes.html",
-      "tamanho_bytes": 16821225,
-      "tamanho_MiB": 16.042
+      "tamanho_bytes": 17271603,
+      "tamanho_MiB": 16.471
     },
     {
       "arquivo": "04_dados_escolas.json",
@@ -48,7 +48,7 @@
     },
     {
       "arquivo": "dados_impressao.json",
-      "tamanho_bytes": 202607,
+      "tamanho_bytes": 202895,
       "tamanho_MiB": 0.193
     },
     {
@@ -57,8 +57,8 @@
       "tamanho_MiB": 0.005
     }
   ],
-  "total_MiB": 24.704,
-  "maior_arquivo_MiB": 16.042,
+  "total_MiB": 25.134,
+  "maior_arquivo_MiB": 16.471,
   "modulos_atualizados": [
     "dispersao",
     "escolas",

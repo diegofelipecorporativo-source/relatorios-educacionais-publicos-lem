@@ -1,24 +1,30 @@
 {
   "aprovado": true,
-  "total_MiB": 8.643,
-  "maior_arquivo_MiB": 7.996,
-  "limite_arquivo_MiB": 20.0,
-  "limite_site_MiB": 950.0,
   "arquivos": [
     {
+      "arquivo": ".nojekyll",
+      "tamanho_bytes": 0,
+      "tamanho_MiB": 0.0
+    },
+    {
       "arquivo": "01_historico_habilidades.html",
-      "tamanho_bytes": 159651,
-      "tamanho_MiB": 0.152
+      "tamanho_bytes": 166888,
+      "tamanho_MiB": 0.159
     },
     {
       "arquivo": "02_comparativo_habilidades_por_escola.html",
-      "tamanho_bytes": 8383937,
+      "tamanho_bytes": 8383925,
       "tamanho_MiB": 7.996
     },
     {
-      "arquivo": "index.html",
-      "tamanho_bytes": 5230,
-      "tamanho_MiB": 0.005
+      "arquivo": "03_painel_dispersao_estudantes.html",
+      "tamanho_bytes": 16821225,
+      "tamanho_MiB": 16.042
+    },
+    {
+      "arquivo": "04_dados_escolas.json",
+      "tamanho_bytes": 299337,
+      "tamanho_MiB": 0.285
     },
     {
       "arquivo": "04_impressao_pdf.html",
@@ -26,37 +32,32 @@
       "tamanho_MiB": 0.023
     },
     {
-      "arquivo": "dados_impressao.json",
-      "tamanho_bytes": 189842,
-      "tamanho_MiB": 0.181
-    },
-    {
-      "arquivo": "04_dados_escolas.json",
-      "tamanho_bytes": 299343,
-      "tamanho_MiB": 0.285
+      "arquivo": "README.md",
+      "tamanho_bytes": 78,
+      "tamanho_MiB": 0.0
     },
     {
       "arquivo": "README_PUBLICACAO.md",
-      "tamanho_bytes": 1160,
+      "tamanho_bytes": 1154,
       "tamanho_MiB": 0.001
     },
     {
-      "arquivo": ".nojekyll",
-      "tamanho_bytes": 0,
-      "tamanho_MiB": 0.0
+      "arquivo": "dados_impressao.json",
+      "tamanho_bytes": 202607,
+      "tamanho_MiB": 0.193
+    },
+    {
+      "arquivo": "index.html",
+      "tamanho_bytes": 5431,
+      "tamanho_MiB": 0.005
     }
   ],
-  "otimizacao_html": {
-    "01_historico_habilidades.html": {
-      "modo": "original",
-      "partes": 0,
-      "tamanho_original": 159651
-    },
-    "02_comparativo_habilidades_por_escola.html": {
-      "modo": "original",
-      "partes": 0,
-      "tamanho_original": 8383937
-    }
-  },
-  "observacao": "Preserve toda a estrutura de subpastas dentro de recursos/ ao publicar."
+  "total_MiB": 24.704,
+  "maior_arquivo_MiB": 16.042,
+  "modulos_atualizados": [
+    "dispersao",
+    "escolas",
+    "historico"
+  ],
+  "modulos_preservados": []
 }
